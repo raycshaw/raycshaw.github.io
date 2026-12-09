@@ -12,7 +12,7 @@ Add a short introduction, your interests, and your educational background here.
 
 ## Example work
 
-Add project descriptions, graphs, and links to your work here.
+[Mapping the Wild: A Case Study on Trail Appeal Across National Parks](Trail_Analysis.html)
 
 ## Contact
 
