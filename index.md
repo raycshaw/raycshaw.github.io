@@ -2,13 +2,13 @@
 layout: default
 ---
 
-# Welcome
+# Ray Shaw
 
-This portfolio is ready to customize with biographical information and examples of work.
+<img src="profile.jpg" alt="Ray Shaw" width="240">
 
 ## About
 
-Add a short introduction, your interests, and your educational background here.
+BYU student exploring statistics and data analysis.
 
 ## Example work
 
@@ -16,4 +16,4 @@ Add a short introduction, your interests, and your educational background here.
 
 ## Contact
 
-Add your preferred professional contact information here when you are ready.
+[GitHub](https://github.com/raycshaw)
