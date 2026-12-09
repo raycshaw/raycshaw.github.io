@@ -2236,357 +2236,60 @@ vertical-align: -.125em;
 <h1>Data and Model Specification</h1>
 <p>This dataset contains trail ratings and their characteristics across different National Parks. I excluded 116 trails with no reviews because they did not have a rating. I modeled average rating using park, trail difficulty, length, elevation gain, route type, waterfalls, wildlife, and views. I included these because a trail’s location, how hard it is, and what hikers see along the way could all be related to its rating. I also included an interaction to see whether the relationship between views and ratings changes depending on route type.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
-✔ dplyr     1.2.1     ✔ readr     2.2.0
-✔ forcats   1.0.1     ✔ stringr   1.6.0
-✔ ggplot2   4.0.3     ✔ tibble    3.3.1
-✔ lubridate 1.9.5     ✔ tidyr     1.3.2
-✔ purrr     1.2.2     
-── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
-✖ dplyr::filter() masks stats::filter()
-✖ dplyr::lag()    masks stats::lag()
-ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(jsonlite)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>
-Attaching package: &#39;jsonlite&#39;
-
-The following object is masked from &#39;package:purrr&#39;:
-
-    flatten</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(emmeans)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Welcome to emmeans.
-Caution: You lose important information if you filter this package&#39;s results.
-See &#39;? untidy&#39;</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(car)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stderr">
-<pre><code>Loading required package: carData
-
-Attaching package: &#39;car&#39;
-
-The following object is masked from &#39;package:dplyr&#39;:
-
-    recode
-
-The following object is masked from &#39;package:purrr&#39;:
-
-    some</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(jsonlite)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(emmeans)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(car)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>trails <span class="ot">&lt;-</span> jsonlite<span class="sc">::</span><span class="fu">fromJSON</span>(<span class="st">&quot;all_trails.json&quot;</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="ot">&lt;-</span> trails <span class="sc">%&gt;%</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(trail_name, park_name, length_meters, elevation_gain_meters,</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>         difficulty_rating, route_type, average_rating, number_of_reviews,</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>         has_waterfall, has_wildlife, has_views) <span class="sc">%&gt;%</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">complete.cases</span>(.), number_of_reviews <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">length_miles =</span> length_meters <span class="sc">/</span> <span class="fl">1609.344</span>,</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">elevation_gain_feet =</span> elevation_gain_meters <span class="sc">*</span> <span class="fl">3.28084</span>,</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">park_name =</span> <span class="fu">factor</span>(park_name),</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">route_type =</span> <span class="fu">factor</span>(route_type),</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_waterfall =</span> <span class="fu">factor</span>(has_waterfall, <span class="at">levels =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>                           <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>)),</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_wildlife =</span> <span class="fu">factor</span>(has_wildlife, <span class="at">levels =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>                          <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>)),</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_views =</span> <span class="fu">factor</span>(has_views, <span class="at">levels =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>))</span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(trails)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 3313</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(trails_clean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 3197</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(trails<span class="sc">$</span>number_of_reviews <span class="sc">==</span> <span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 116</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">glimpse</span>(trails_clean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Rows: 3,197
-Columns: 13
-$ trail_name            &lt;chr&gt; &quot;Harding Ice Field Trail&quot;, &quot;Mount Healy Overlook…
-$ park_name             &lt;fct&gt; Kenai Fjords National Park, Denali National Park…
-$ length_meters         &lt;dbl&gt; 15610.598, 6920.162, 2896.812, 3379.614, 29772.7…
-$ elevation_gain_meters &lt;dbl&gt; 1161.8976, 507.7968, 81.9912, 119.7864, 1124.712…
-$ difficulty_rating     &lt;int&gt; 5, 3, 1, 1, 5, 5, 3, 3, 1, 5, 1, 3, 3, 5, 1, 5, …
-$ route_type            &lt;fct&gt; out and back, out and back, out and back, loop, …
-$ average_rating        &lt;dbl&gt; 5.0, 4.5, 4.5, 4.5, 4.5, 4.5, 4.0, 4.0, 4.5, 4.5…
-$ number_of_reviews     &lt;int&gt; 423, 260, 224, 237, 110, 43, 39, 27, 21, 5, 17, …
-$ has_waterfall         &lt;fct&gt; Yes, No, No, No, No, No, No, No, No, No, No, No,…
-$ has_wildlife          &lt;fct&gt; Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes…
-$ has_views             &lt;fct&gt; Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes, Yes…
-$ length_miles          &lt;dbl&gt; 9.6999759, 4.2999893, 1.7999955, 2.0999948, 18.4…
-$ elevation_gain_feet   &lt;dbl&gt; 3812, 1666, 269, 393, 3690, 3868, 944, 206, 374,…</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>trails <span class="ot">&lt;-</span> jsonlite<span class="sc">::</span><span class="fu">fromJSON</span>(<span class="st">&quot;all_trails.json&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="ot">&lt;-</span> trails <span class="sc">%&gt;%</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(trail_name, park_name, length_meters, elevation_gain_meters,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>         difficulty_rating, route_type, average_rating, number_of_reviews,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>         has_waterfall, has_wildlife, has_views) <span class="sc">%&gt;%</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">complete.cases</span>(.), number_of_reviews <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">length_miles =</span> length_meters <span class="sc">/</span> <span class="fl">1609.344</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">elevation_gain_feet =</span> elevation_gain_meters <span class="sc">*</span> <span class="fl">3.28084</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">park_name =</span> <span class="fu">factor</span>(park_name),</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">route_type =</span> <span class="fu">factor</span>(route_type),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_waterfall =</span> <span class="fu">factor</span>(has_waterfall, <span class="at">levels =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>                           <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>)),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_wildlife =</span> <span class="fu">factor</span>(has_wildlife, <span class="at">levels =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>                          <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>)),</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="at">has_views =</span> <span class="fu">factor</span>(has_views, <span class="at">levels =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>),</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>                       <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;No&quot;</span>, <span class="st">&quot;Yes&quot;</span>))</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(trails)</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(trails_clean)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(trails<span class="sc">$</span>number_of_reviews <span class="sc">==</span> <span class="dv">0</span>)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="fu">glimpse</span>(trails_clean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="sc">%&gt;%</span> <span class="fu">count</span>(route_type, has_views)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>      route_type has_views    n
-1           loop        No  130
-2           loop       Yes  923
-3   out and back        No  181
-4   out and back       Yes 1663
-5 point to point        No   17
-6 point to point       Yes  283</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="sc">%&gt;%</span> <span class="fu">count</span>(park_name, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>                                    park_name   n
-1         Great Smoky Mountains National Park 285
-2                      Yosemite National Park 219
-3                   Yellowstone National Park 213
-4                Rocky Mountain National Park 204
-5                    Shenandoah National Park 183
-6                        Acadia National Park 177
-7                       Olympic National Park 168
-8      Sequoia and Kings Canyon National Park 140
-9                 Mount Rainier National Park 130
-10                      Glacier National Park 129
-11                  Joshua Tree National Park 100
-12                  Grand Teton National Park  98
-13                 Grand Canyon National Park  97
-14                         Zion National Park  93
-15                 Death Valley National Park  71
-16                  Canyonlands National Park  70
-17                     Big Bend National Park  66
-18              Lassen Volcanic National Park  58
-19                      Saguaro National Park  58
-20              Cuyahoga Valley National Park  50
-21                       Arches National Park  48
-22                 Capitol Reef National Park  42
-23             Hawaii Volcanoes National Park  34
-24                 Bryce Canyon National Park  31
-25                 Mammoth Cave National Park  28
-26                    Pinnacles National Park  27
-27 Black Canyon of the Gunnison National Park  24
-28          Guadalupe Mountains National Park  24
-29                   Everglades National Park  23
-30           Theodore Roosevelt National Park  23
-31                  Crater Lake National Park  22
-32                  Great Basin National Park  22
-33                      Redwood National Park  21
-34              Channel Islands National Park  20
-35               North Cascades National Park  20
-36                       Denali National Park  19
-37                   Mesa Verde National Park  17
-38                  Hot Springs National Park  16
-39                Indiana Dunes National Park  16
-40             Petrified Forest National Park  15
-41             Great Sand Dunes National Park  14
-42                    Haleakala National Park  14
-43                     Badlands National Park  10
-44                    Wind Cave National Park  10
-45             Carlsbad Caverns National Park   8
-46                     Congaree National Park   8
-47                    Voyageurs National Park   7
-48                  Glacier Bay National Park   5
-49                     Biscayne National Park   4
-50                    Fort Hunt National Park   3
-51                 Fort Pickens National Park   2
-52                 Gateway Arch National Park   2
-53                  Isle Royale National Park   2
-54                       Katmai National Park   2
-55                 Kenai Fjords National Park   2
-56              Clayton Co International Park   1
-57                 Dry Tortugas National Park   1
-58                    Wolf Trap National Park   1</code></pre>
-</div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="sc">%&gt;%</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_rating =</span> <span class="fu">mean</span>(average_rating),</span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_length_miles =</span> <span class="fu">mean</span>(length_miles),</span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_elevation_gain_feet =</span> <span class="fu">mean</span>(elevation_gain_feet),</span>
-<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_difficulty =</span> <span class="fu">mean</span>(difficulty_rating),</span>
-<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_reviews =</span> <span class="fu">mean</span>(number_of_reviews)</span>
-<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>  mean_rating mean_length_miles mean_elevation_gain_feet mean_difficulty
-1    4.324523          10.43235                 2015.227        3.142634
-  mean_reviews
-1     72.89428</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="sc">%&gt;%</span> <span class="fu">count</span>(route_type, has_views)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="sc">%&gt;%</span> <span class="fu">count</span>(park_name, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>trails_clean <span class="sc">%&gt;%</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarize</span>(</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_rating =</span> <span class="fu">mean</span>(average_rating),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_length_miles =</span> <span class="fu">mean</span>(length_miles),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_elevation_gain_feet =</span> <span class="fu">mean</span>(elevation_gain_feet),</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_difficulty =</span> <span class="fu">mean</span>(difficulty_rating),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean_reviews =</span> <span class="fu">mean</span>(number_of_reviews)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>trail_model <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  average_rating <span class="sc">~</span> park_name <span class="sc">+</span> length_miles <span class="sc">+</span> elevation_gain_feet <span class="sc">+</span></span>
-<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    difficulty_rating <span class="sc">+</span> has_waterfall <span class="sc">+</span> has_wildlife <span class="sc">+</span> route_type <span class="sc">*</span> has_views,</span>
-<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> trails_clean</span>
-<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(trail_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>
-Call:
-lm(formula = average_rating ~ park_name + length_miles + elevation_gain_feet + 
-    difficulty_rating + has_waterfall + has_wildlife + route_type * 
-    has_views, data = trails_clean)
-
-Residuals:
-    Min      1Q  Median      3Q     Max 
--3.3665 -0.2131  0.0743  0.3035  1.1731 
-
-Coefficients:
-                                                      Estimate Std. Error
-(Intercept)                                          4.157e+00  5.936e-02
-park_nameArches National Park                       -1.143e-01  7.949e-02
-park_nameBadlands National Park                     -1.345e-01  1.576e-01
-park_nameBig Bend National Park                     -3.027e-01  7.043e-02
-park_nameBiscayne National Park                     -5.516e-01  2.450e-01
-park_nameBlack Canyon of the Gunnison National Park -9.910e-02  1.058e-01
-park_nameBryce Canyon National Park                 -1.983e-01  9.441e-02
-park_nameCanyonlands National Park                   9.817e-02  6.911e-02
-park_nameCapitol Reef National Park                  3.789e-02  8.384e-02
-park_nameCarlsbad Caverns National Park             -3.311e-01  1.754e-01
-park_nameChannel Islands National Park               1.317e-01  1.142e-01
-park_nameClayton Co International Park              -3.907e-01  4.856e-01
-park_nameCongaree National Park                     -3.605e-01  1.756e-01
-park_nameCrater Lake National Park                  -2.539e-01  1.097e-01
-park_nameCuyahoga Valley National Park              -1.529e-01  7.827e-02
-park_nameDeath Valley National Park                 -2.559e-01  6.888e-02
-park_nameDenali National Park                       -1.435e-01  1.169e-01
-park_nameDry Tortugas National Park                  1.650e-01  4.855e-01
-park_nameEverglades National Park                   -6.785e-01  1.082e-01
-park_nameFort Hunt National Park                    -8.838e-01  2.837e-01
-park_nameFort Pickens National Park                  2.963e-01  3.447e-01
-park_nameGateway Arch National Park                 -1.932e-01  3.472e-01
-park_nameGlacier Bay National Park                  -5.299e-01  2.202e-01
-park_nameGlacier National Park                      -7.549e-02  5.729e-02
-park_nameGrand Canyon National Park                 -4.188e-03  6.273e-02
-park_nameGrand Teton National Park                   2.551e-04  6.142e-02
-park_nameGreat Basin National Park                  -2.395e-02  1.096e-01
-park_nameGreat Sand Dunes National Park             -1.890e-01  1.345e-01
-park_nameGreat Smoky Mountains National Park        -2.252e-01  4.727e-02
-park_nameGuadalupe Mountains National Park          -1.233e-01  1.058e-01
-park_nameHaleakala National Park                     9.958e-02  1.347e-01
-park_nameHawaii Volcanoes National Park             -8.216e-02  9.140e-02
-park_nameHot Springs National Park                  -4.019e-01  1.265e-01
-park_nameIndiana Dunes National Park                -3.419e-01  1.269e-01
-park_nameIsle Royale National Park                  -6.537e-03  3.495e-01
-park_nameJoshua Tree National Park                  -2.182e-01  6.093e-02
-park_nameKatmai National Park                       -1.473e-01  3.445e-01
-park_nameKenai Fjords National Park                  2.786e-01  3.445e-01
-park_nameLassen Volcanic National Park              -9.880e-02  7.365e-02
-park_nameMammoth Cave National Park                 -4.678e-01  9.976e-02
-park_nameMesa Verde National Park                   -1.478e-01  1.231e-01
-park_nameMount Rainier National Park                -2.087e-02  5.704e-02
-park_nameNorth Cascades National Park               -1.592e-01  1.154e-01
-park_nameOlympic National Park                      -1.125e-01  5.358e-02
-park_namePetrified Forest National Park             -1.725e-01  1.306e-01
-park_namePinnacles National Park                    -5.963e-03  1.001e-01
-park_nameRedwood National Park                      -2.279e-01  1.119e-01
-park_nameRocky Mountain National Park                1.809e-02  5.072e-02
-park_nameSaguaro National Park                      -2.062e-01  7.363e-02
-park_nameSequoia and Kings Canyon National Park      2.718e-02  5.674e-02
-park_nameShenandoah National Park                   -2.696e-01  5.188e-02
-park_nameTheodore Roosevelt National Park           -1.827e-01  1.077e-01
-park_nameVoyageurs National Park                    -4.018e-01  1.869e-01
-park_nameWind Cave National Park                    -1.792e-01  1.577e-01
-park_nameWolf Trap National Park                     2.950e-01  4.874e-01
-park_nameYellowstone National Park                  -1.403e-01  5.009e-02
-park_nameYosemite National Park                     -2.477e-02  5.036e-02
-park_nameZion National Park                         -1.429e-01  6.268e-02
-length_miles                                        -1.359e-03  1.042e-03
-elevation_gain_feet                                  1.973e-05  6.216e-06
-difficulty_rating                                    4.706e-02  6.396e-03
-has_waterfallYes                                     9.727e-02  2.425e-02
-has_wildlifeYes                                      3.922e-02  1.953e-02
-route_typeout and back                              -1.214e-01  5.703e-02
-route_typepoint to point                             2.994e-01  1.283e-01
-has_viewsYes                                         9.183e-02  4.708e-02
-route_typeout and back:has_viewsYes                  8.202e-02  6.039e-02
-route_typepoint to point:has_viewsYes               -1.988e-01  1.318e-01
-                                                    t value Pr(&gt;|t|)    
-(Intercept)                                          70.033  &lt; 2e-16 ***
-park_nameArches National Park                        -1.438 0.150454    
-park_nameBadlands National Park                      -0.853 0.393506    
-park_nameBig Bend National Park                      -4.298 1.78e-05 ***
-park_nameBiscayne National Park                      -2.251 0.024432 *  
-park_nameBlack Canyon of the Gunnison National Park  -0.937 0.348981    
-park_nameBryce Canyon National Park                  -2.101 0.035758 *  
-park_nameCanyonlands National Park                    1.420 0.155596    
-park_nameCapitol Reef National Park                   0.452 0.651394    
-park_nameCarlsbad Caverns National Park              -1.888 0.059155 .  
-park_nameChannel Islands National Park                1.154 0.248751    
-park_nameClayton Co International Park               -0.805 0.421106    
-park_nameCongaree National Park                      -2.053 0.040175 *  
-park_nameCrater Lake National Park                   -2.314 0.020750 *  
-park_nameCuyahoga Valley National Park               -1.953 0.050900 .  
-park_nameDeath Valley National Park                  -3.715 0.000207 ***
-park_nameDenali National Park                        -1.227 0.219929    
-park_nameDry Tortugas National Park                   0.340 0.733958    
-park_nameEverglades National Park                    -6.269 4.14e-10 ***
-park_nameFort Hunt National Park                     -3.116 0.001850 ** 
-park_nameFort Pickens National Park                   0.860 0.390121    
-park_nameGateway Arch National Park                  -0.556 0.578037    
-park_nameGlacier Bay National Park                   -2.407 0.016162 *  
-park_nameGlacier National Park                       -1.318 0.187752    
-park_nameGrand Canyon National Park                  -0.067 0.946780    
-park_nameGrand Teton National Park                    0.004 0.996687    
-park_nameGreat Basin National Park                   -0.218 0.827090    
-park_nameGreat Sand Dunes National Park              -1.405 0.160039    
-park_nameGreat Smoky Mountains National Park         -4.765 1.98e-06 ***
-park_nameGuadalupe Mountains National Park           -1.166 0.243772    
-park_nameHaleakala National Park                      0.739 0.459757    
-park_nameHawaii Volcanoes National Park              -0.899 0.368804    
-park_nameHot Springs National Park                   -3.177 0.001501 ** 
-park_nameIndiana Dunes National Park                 -2.693 0.007114 ** 
-park_nameIsle Royale National Park                   -0.019 0.985079    
-park_nameJoshua Tree National Park                   -3.582 0.000346 ***
-park_nameKatmai National Park                        -0.428 0.669031    
-park_nameKenai Fjords National Park                   0.809 0.418814    
-park_nameLassen Volcanic National Park               -1.341 0.179902    
-park_nameMammoth Cave National Park                  -4.689 2.86e-06 ***
-park_nameMesa Verde National Park                    -1.201 0.229865    
-park_nameMount Rainier National Park                 -0.366 0.714494    
-park_nameNorth Cascades National Park                -1.379 0.167904    
-park_nameOlympic National Park                       -2.100 0.035852 *  
-park_namePetrified Forest National Park              -1.320 0.186770    
-park_namePinnacles National Park                     -0.060 0.952497    
-park_nameRedwood National Park                       -2.036 0.041883 *  
-park_nameRocky Mountain National Park                 0.357 0.721326    
-park_nameSaguaro National Park                       -2.800 0.005138 ** 
-park_nameSequoia and Kings Canyon National Park       0.479 0.631894    
-park_nameShenandoah National Park                    -5.196 2.17e-07 ***
-park_nameTheodore Roosevelt National Park            -1.696 0.089977 .  
-park_nameVoyageurs National Park                     -2.150 0.031618 *  
-park_nameWind Cave National Park                     -1.136 0.256000    
-park_nameWolf Trap National Park                      0.605 0.544977    
-park_nameYellowstone National Park                   -2.800 0.005141 ** 
-park_nameYosemite National Park                      -0.492 0.622861    
-park_nameZion National Park                          -2.279 0.022719 *  
-length_miles                                         -1.304 0.192406    
-elevation_gain_feet                                   3.175 0.001515 ** 
-difficulty_rating                                     7.358 2.37e-13 ***
-has_waterfallYes                                      4.012 6.17e-05 ***
-has_wildlifeYes                                       2.008 0.044738 *  
-route_typeout and back                               -2.129 0.033330 *  
-route_typepoint to point                              2.334 0.019672 *  
-has_viewsYes                                          1.951 0.051187 .  
-route_typeout and back:has_viewsYes                   1.358 0.174532    
-route_typepoint to point:has_viewsYes                -1.509 0.131377    
----
-Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&#39; 0.1 &#39; &#39; 1
-
-Residual standard error: 0.4839 on 3129 degrees of freedom
-Multiple R-squared:  0.1647,    Adjusted R-squared:  0.1468 
-F-statistic: 9.208 on 67 and 3129 DF,  p-value: &lt; 2.2e-16</code></pre>
-</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>trail_model <span class="ot">&lt;-</span> <span class="fu">lm</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  average_rating <span class="sc">~</span> park_name <span class="sc">+</span> length_miles <span class="sc">+</span> elevation_gain_feet <span class="sc">+</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    difficulty_rating <span class="sc">+</span> has_waterfall <span class="sc">+</span> has_wildlife <span class="sc">+</span> route_type <span class="sc">*</span> has_views,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">data =</span> trails_clean</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(trail_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This model looks at how different trail features (both numerical and categorical features) relate to ratings. It takes the park and other trail characteristics into account and checks whether the relationship between views and ratings changes depending on the type of route.</p>
 <section id="testing-the-route-and-views-interaction" class="level2">
 <h2 class="anchored" data-anchor-id="testing-the-route-and-views-interaction">Testing the Route and Views Interaction</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">Anova</span>(trail_model, <span class="at">type =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>car<span class="sc">::</span><span class="fu">Anova</span>(trail_model, <span class="at">type =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Anova Table (Type II tests)
 
@@ -2608,13 +2311,13 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 </div>
 <p>I used a significance level of 0.05 to test the interaction between route type and views. The test gave a p-value of 0.0595, which is just above our set level. This means we do not have enough evidence to say that the relationship between views and ratings differs by route type.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>interaction_means <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, <span class="sc">~</span> route_type <span class="sc">*</span> has_views)</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>interaction_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(interaction_means)</span>
-<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(interaction_table,</span>
-<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">aes</span>(<span class="at">x =</span> route_type, <span class="at">y =</span> emmean, <span class="at">color =</span> has_views, <span class="at">group =</span> has_views)) <span class="sc">+</span></span>
-<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">&quot;Adjusted Trail Ratings by Route Type and Views&quot;</span>,</span>
-<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">x =</span> <span class="st">&quot;Route type&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Adjusted mean rating&quot;</span>, <span class="at">color =</span> <span class="st">&quot;Views&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>interaction_means <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, <span class="sc">~</span> route_type <span class="sc">*</span> has_views)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>interaction_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(interaction_means)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(interaction_table,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>       <span class="fu">aes</span>(<span class="at">x =</span> route_type, <span class="at">y =</span> emmean, <span class="at">color =</span> has_views, <span class="at">group =</span> has_views)) <span class="sc">+</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span> <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">&quot;Adjusted Trail Ratings by Route Type and Views&quot;</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>       <span class="at">x =</span> <span class="st">&quot;Route type&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Adjusted mean rating&quot;</span>, <span class="at">color =</span> <span class="st">&quot;Views&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2631,11 +2334,11 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 <section id="route-layouts" class="level2">
 <h2 class="anchored" data-anchor-id="route-layouts">Route Layouts</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>route_means <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, <span class="sc">~</span> route_type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>route_means <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, <span class="sc">~</span> route_type)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>NOTE: Results may be misleading due to involvement in interactions</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>route_means</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>route_means</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> route_type     emmean     SE   df lower.CL upper.CL
  loop             4.29 0.0329 3129     4.23     4.36
@@ -2645,7 +2348,7 @@ Signif. codes:  0 &#39;***&#39; 0.001 &#39;**&#39; 0.01 &#39;*&#39; 0.05 &#39;.&
 Results are averaged over the levels of: park_name, has_waterfall, has_wildlife, has_views 
 Confidence level used: 0.95 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pairs</span>(route_means, <span class="at">adjust =</span> <span class="st">&quot;tukey&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">pairs</span>(route_means, <span class="at">adjust =</span> <span class="st">&quot;tukey&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast                      estimate     SE   df t.ratio p.value
  loop - out and back             0.0804 0.0305 3129   2.637  0.0229
@@ -2661,10 +2364,10 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 <section id="waterfalls-wildlife-and-views" class="level2">
 <h2 class="anchored" data-anchor-id="waterfalls-wildlife-and-views">Waterfalls, Wildlife, and Views</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>waterfall_results <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, pairwise <span class="sc">~</span> has_waterfall)</span>
-<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>wildlife_results <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, pairwise <span class="sc">~</span> has_wildlife)</span>
-<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>view_results <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, pairwise <span class="sc">~</span> has_views <span class="sc">|</span> route_type)</span>
-<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>waterfall_results<span class="sc">$</span>emmeans</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>waterfall_results <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, pairwise <span class="sc">~</span> has_waterfall)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>wildlife_results <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, pairwise <span class="sc">~</span> has_wildlife)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>view_results <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, pairwise <span class="sc">~</span> has_views <span class="sc">|</span> route_type)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>waterfall_results<span class="sc">$</span>emmeans</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> has_waterfall emmean     SE   df lower.CL upper.CL
  No              4.28 0.0314 3129     4.22     4.34
@@ -2673,14 +2376,14 @@ P value adjustment: tukey method for comparing a family of 3 estimates </code></
 Results are averaged over the levels of: park_name, has_wildlife, route_type, has_views 
 Confidence level used: 0.95 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>waterfall_results<span class="sc">$</span>contrasts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>waterfall_results<span class="sc">$</span>contrasts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast estimate     SE   df t.ratio p.value
  No - Yes  -0.0973 0.0242 3129  -4.012 &lt;0.0001
 
 Results are averaged over the levels of: park_name, has_wildlife, route_type, has_views </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>wildlife_results<span class="sc">$</span>emmeans</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>wildlife_results<span class="sc">$</span>emmeans</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> has_wildlife emmean     SE   df lower.CL upper.CL
  No             4.31 0.0347 3129     4.24     4.38
@@ -2689,14 +2392,14 @@ Results are averaged over the levels of: park_name, has_wildlife, route_type, ha
 Results are averaged over the levels of: park_name, has_waterfall, route_type, has_views 
 Confidence level used: 0.95 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>wildlife_results<span class="sc">$</span>contrasts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>wildlife_results<span class="sc">$</span>contrasts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> contrast estimate     SE   df t.ratio p.value
  No - Yes  -0.0392 0.0195 3129  -2.008  0.0447
 
 Results are averaged over the levels of: park_name, has_waterfall, route_type, has_views </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>view_results<span class="sc">$</span>emmeans</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>view_results<span class="sc">$</span>emmeans</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>route_type = loop:
  has_views emmean     SE   df lower.CL upper.CL
@@ -2716,7 +2419,7 @@ route_type = point to point:
 Results are averaged over the levels of: park_name, has_waterfall, has_wildlife 
 Confidence level used: 0.95 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a>view_results<span class="sc">$</span>contrasts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>view_results<span class="sc">$</span>contrasts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>route_type = loop:
  contrast estimate     SE   df t.ratio p.value
@@ -2739,9 +2442,9 @@ Results are averaged over the levels of: park_name, has_waterfall, has_wildlife 
 <section id="adjusted-park-leaderboard" class="level1">
 <h1>Adjusted Park Leaderboard</h1>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a>park_means <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, <span class="sc">~</span> park_name)</span>
-<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a>park_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(park_means) <span class="sc">%&gt;%</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(emmean))</span>
-<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a>park_table</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>park_means <span class="ot">&lt;-</span> <span class="fu">emmeans</span>(trail_model, <span class="sc">~</span> park_name)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>park_table <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(park_means) <span class="sc">%&gt;%</span> <span class="fu">arrange</span>(<span class="fu">desc</span>(emmean))</span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>park_table</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> park_name                                    emmean        SE   df lower.CL
  Fort Pickens National Park                 4.781331 0.3434991 3129 4.107825
@@ -2865,11 +2568,11 @@ Results are averaged over the levels of: park_name, has_waterfall, has_wildlife 
 Results are averaged over the levels of: has_waterfall, has_wildlife, route_type, has_views 
 Confidence level used: 0.95 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(park_table, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">reorder</span>(park_name, emmean), <span class="at">y =</span> emmean)) <span class="sc">+</span></span>
-<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
-<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">&quot;National Parks Ranked by Adjusted Trail Rating&quot;</span>,</span>
-<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a>       <span class="at">x =</span> <span class="st">&quot;National park&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Adjusted mean rating&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(park_table, <span class="fu">aes</span>(<span class="at">x =</span> <span class="fu">reorder</span>(park_name, emmean), <span class="at">y =</span> emmean)) <span class="sc">+</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">&quot;National Parks Ranked by Adjusted Trail Rating&quot;</span>,</span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>       <span class="at">x =</span> <span class="st">&quot;National park&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Adjusted mean rating&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2883,7 +2586,7 @@ Confidence level used: 0.95 </code></pre>
 <section id="auditing-the-model" class="level1">
 <h1>Auditing the Model</h1>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trail_model, <span class="at">which =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trail_model, <span class="at">which =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2891,7 +2594,7 @@ Confidence level used: 0.95 </code></pre>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trail_model, <span class="at">which =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trail_model, <span class="at">which =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Warning: not plotting observations with leverage one:
   1136, 2433</code></pre>
@@ -2903,7 +2606,7 @@ Confidence level used: 0.95 </code></pre>
 </figure>
 </div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trail_model, <span class="at">which =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(trail_model, <span class="at">which =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Warning: not plotting observations with leverage one:
   1136, 2433</code></pre>
